@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OPERATION: PANTRY RAID — Build Roadmap</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0B0D10;
+    --panel: #14181D;
+    --panel-raised: #1B2027;
+    --line: #262C34;
+    --text: #C9D0D9;
+    --text-dim: #6E7787;
+    --text-bright: #F1F3F6;
+    --alarm: #FF4E33;
+    --alarm-dim: #7A2A21;
+    --growth: #35E28A;
+    --gold: #FFC145;
+    --mono: 'JetBrains Mono', monospace;
+    --display: 'Space Grotesk', sans-serif;
+    --body: 'IBM Plex Sans', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body{
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--body);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body::before{
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(var(--line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 48px 48px;
+    opacity: 0.15;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrap{ position: relative; z-index: 1; max-width: 980px; margin: 0 auto; padding: 0 24px 120px; }
+
+  /* ---------- HEADER / HUD ---------- */
+  header{
+    padding: 48px 0 32px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 8px;
+  }
+
+  .tag-row{
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    color: var(--alarm);
+    text-transform: uppercase;
+    margin-bottom: 18px;
+  }
+
+  .dot{
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--alarm);
+    box-shadow: 0 0 0 4px var(--alarm-dim);
+    animation: pulse 1.8s ease-in-out infinite;
+  }
+
+  @keyframes pulse{
+    0%,100% { opacity: 1; }
+    50% { opacity: 0.35; }
+  }
+
+  h1{
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: clamp(32px, 5.2vw, 52px);
+    letter-spacing: -0.01em;
+    color: var(--text-bright);
+    line-height: 1.05;
+    margin-bottom: 14px;
+  }
+
+  h1 span{ color: var(--growth); }
+
+  .subhead{
+    color: var(--text-dim);
+    font-size: 15px;
+    max-width: 560px;
+    margin-bottom: 32px;
+  }
+
+  .hud-stats{
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    background: var(--line);
+    border: 1px solid var(--line);
+  }
+
+  .hud-stat{
+    background: var(--panel);
+    padding: 16px 18px;
+  }
+
+  .hud-stat .label{
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+  }
+
+  .hud-stat .value{
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 22px;
+    color: var(--text-bright);
+  }
+
+  .hud-stat .value.growth{ color: var(--growth); }
+  .hud-stat .value.gold{ color: var(--gold); }
+
+  /* ---------- PROGRESS BAR (signature element) ---------- */
+  .progress-shell{
+    margin: 28px 0 44px;
+  }
+
+  .progress-label{
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 8px;
+  }
+
+  #progress-pct{ color: var(--growth); }
+
+  .progress-track{
+    position: relative;
+    height: 8px;
+    background: var(--panel-raised);
+    border: 1px solid var(--line);
+    overflow: hidden;
+  }
+
+  .progress-fill{
+    position: absolute;
+    inset: 0;
+    width: 0%;
+    background: repeating-linear-gradient(
+      -45deg,
+      var(--growth) 0px, var(--growth) 8px,
+      #24B36C 8px, #24B36C 16px
+    );
+    transition: width 0.5s cubic-bezier(.4,0,.2,1);
+  }
+
+  /* ---------- TIMELINE ---------- */
+  .timeline{
+    position: relative;
+    padding-left: 46px;
+  }
+
+  .timeline::before{
+    content: '';
+    position: absolute;
+    left: 15px;
+    top: 6px;
+    bottom: 6px;
+    width: 1px;
+    background: linear-gradient(var(--line), var(--line) 90%, transparent);
+  }
+
+  .phase{
+    position: relative;
+    margin-bottom: 14px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+  }
+
+  .phase-node{
+    position: absolute;
+    left: -46px;
+    top: 22px;
+    width: 31px;
+    height: 31px;
+    border-radius: 50%;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-dim);
+    z-index: 2;
+  }
+
+  .phase.done .phase-node{
+    border-color: var(--growth);
+    color: var(--growth);
+    background: #0E1C15;
+  }
+
+  .phase-head{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 18px 20px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .phase-head:hover{ background: var(--panel-raised); }
+
+  .phase-title-group{ display: flex; flex-direction: column; gap: 4px; }
+
+  .phase-eyebrow{
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+
+  .phase-title{
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 17px;
+    color: var(--text-bright);
+  }
+
+  .phase-status{
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 5px 10px;
+    border: 1px solid var(--line);
+    color: var(--text-dim);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .phase.done .phase-status{
+    color: var(--growth);
+    border-color: #1E5138;
+  }
+
+  .chevron{
+    width: 9px; height: 9px;
+    border-right: 1.5px solid var(--text-dim);
+    border-bottom: 1.5px solid var(--text-dim);
+    transform: rotate(-45deg);
+    transition: transform 0.25s ease;
+    flex-shrink: 0;
+  }
+
+  .phase.open .chevron{ transform: rotate(45deg); }
+
+  .phase-body{
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.35s ease;
+    border-top: 1px solid transparent;
+  }
+
+  .phase.open .phase-body{
+    border-top: 1px solid var(--line);
+  }
+
+  .phase-body-inner{
+    padding: 18px 20px 22px;
+  }
+
+  .phase-body-inner p.desc{
+    color: var(--text-dim);
+    font-size: 13.5px;
+    margin-bottom: 14px;
+  }
+
+  .check-item{
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    padding: 8px 0;
+    border-top: 1px solid var(--line);
+    font-size: 13.5px;
+  }
+
+  .check-item:first-of-type{ border-top: none; }
+
+  .checkbox{
+    width: 16px; height: 16px;
+    border: 1px solid var(--text-dim);
+    flex-shrink: 0;
+    margin-top: 2px;
+    cursor: pointer;
+    position: relative;
+    transition: all 0.15s ease;
+  }
+
+  .checkbox.checked{
+    background: var(--growth);
+    border-color: var(--growth);
+  }
+
+  .checkbox.checked::after{
+    content: '';
+    position: absolute;
+    left: 4px; top: 1px;
+    width: 4px; height: 8px;
+    border-right: 2px solid #0B0D10;
+    border-bottom: 2px solid #0B0D10;
+    transform: rotate(45deg);
+  }
+
+  .check-text{ color: var(--text); cursor: pointer; }
+  .check-item.done .check-text{ color: var(--text-dim); text-decoration: line-through; }
+
+  .tag-mini{
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 9.5px;
+    letter-spacing: 0.05em;
+    color: var(--gold);
+    border: 1px solid #4A3A1A;
+    background: #1E1808;
+    padding: 2px 6px;
+    margin-left: 8px;
+    text-transform: uppercase;
+    vertical-align: middle;
+  }
+
+  /* ---------- FOOTER NOTE ---------- */
+  .footnote{
+    margin-top: 40px;
+    padding: 18px 20px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--alarm);
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+
+  .footnote strong{ color: var(--text-bright); font-weight: 600; }
+
+  @media (max-width: 640px){
+    .hud-stats{ grid-template-columns: repeat(2, 1fr); }
+    .wrap{ padding: 0 16px 100px; }
+    .timeline{ padding-left: 36px; }
+    .phase-node{ left: -36px; width: 26px; height: 26px; font-size: 10px; top: 18px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="tag-row"><span class="dot"></span> BUILD ROADMAP // STEAL-&-DEFEND TYCOON // CURSED KITCHEN THEME</div>
+    <h1>Operation <span>Pantry Raid</span></h1>
+    <p class="subhead">Full path from empty baseplate to launch week. Two-person team, scripting + modeling split. Theme: sentient, unhinged food & kitchen objects. Target: sustained 1,000+ CCU within the first month.</p>
+
+    <div class="hud-stats">
+      <div class="hud-stat">
+        <div class="label">Team</div>
+        <div class="value">2 devs</div>
+      </div>
+      <div class="hud-stat">
+        <div class="label">Genre</div>
+        <div class="value">Tycoon PvP</div>
+      </div>
+      <div class="hud-stat">
+        <div class="label">CCU Target</div>
+        <div class="value growth">1,000+</div>
+      </div>
+      <div class="hud-stat">
+        <div class="label">Launch Cast</div>
+        <div class="value gold">20+ items</div>
+      </div>
+    </div>
+
+    <div class="progress-shell">
+      <div class="progress-label"><span>ROADMAP COMPLETION</span><span id="progress-pct">0%</span></div>
+      <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+    </div>
+  </header>
+
+  <div class="timeline" id="timeline"></div>
+
+  <div class="footnote">
+    <strong>Priority note —</strong> the algorithm rewards games that already have concurrent players and session length. A polished build with zero launch-day audience will sit near 0 CCU regardless of quality. Phase 6 (launch week) is not optional polish, it's load-bearing.
+  </div>
+
+</div>
+
+<script>
+const phases = [
+  {
+    eyebrow: "Phase 01 — Design",
+    title: "Core Game Loop",
+    desc: "Lock this on paper before opening Studio. Everything else serves this loop.",
+    items: [
+      "Define plot/base assignment flow for joining players",
+      "Design passive income loop per kitchen item",
+      "Design steal/raid mechanic (trigger, claim timer, cooldown)",
+      "Design base defense options (traps, guards, lockout window)",
+      "Define rarity tiers: Common → Rare → Epic → Mythic → Secret",
+      "Lock game name — Pantry Raid, Steal a Snack, or Cursed Kitchen Tycoon"
+    ]
+  },
+  {
+    eyebrow: "Phase 02 — Systems",
+    title: "Core Scripting",
+    desc: "Build in this order — persistence and currency come before anything player-facing gets fun.",
+    items: [
+      "Plot/base assignment system",
+      "Server-authoritative currency + passive income tick",
+      "Shop / purchase system",
+      "DataStore persistence (ProfileService or equivalent wrapper)",
+      "Steal/raid mechanic with claim timer + cooldown + server broadcast",
+      "Base defense system (traps / guards / lockout)",
+      "Global leaderboard (richest player, most valuable base)",
+      "Anti-exploit validation on every currency, purchase, and raid event"
+    ]
+  },
+  {
+    eyebrow: "Phase 03 — Art & Content",
+    title: "Cursed Kitchen Roster <span class='tag-mini'>Modeler-led</span>",
+    desc: "This is the actual marketing content. Meme-able beats polished — a screaming waffle needs zero explanation.",
+    items: [
+      "Common tier: everyday cursed food (evil toast, judgmental banana, possessed soda can)",
+      "Rare tier: fancier cursed food (haunted sushi roll, cursed birthday cake slice)",
+      "Epic tier: cursed appliances (screaming toaster, microwave with too many eyes)",
+      "Mythic tier: full kitchen horrors (a fridge that bites back, a blender with opinions)",
+      "Secret/ultra-rare: 2–3 one-off jokes held back for a week-2 content drop",
+      "Base/plot layout themed as a kitchen or pantry — readable, clip-friendly in a 9-second video",
+      "UI icons per item + shop UI matching the cursed-kitchen visual style"
+    ]
+  },
+  {
+    eyebrow: "Phase 04 — Monetization",
+    title: "Revenue Systems",
+    desc: "Keep pay-to-win off the PvP side or free-player churn kills your organic growth.",
+    items: [
+      "Game passes: 2x income, auto-collect, extra plot slots",
+      "Developer products: currency packs, rare-character reroll",
+      "Robux-exclusive premium characters (small % of roster)"
+    ]
+  },
+  {
+    eyebrow: "Phase 05 — QA",
+    title: "Pre-Launch Checklist",
+    desc: "Every box here needs to be checked before the public launch, not during it.",
+    items: [
+      "Core loop playable end-to-end with placeholder art",
+      "All launch characters in with final art",
+      "DataStore save/load tested under server shutdown/crash",
+      "Anti-exploit pass on currency + raid systems",
+      "Mobile controls tested (majority of Roblox traffic is mobile)",
+      "Icon, thumbnail, and trailer clip ready",
+      "Game name checked for distinctness in search"
+    ]
+  },
+  {
+    eyebrow: "Phase 06 — Launch Week",
+    title: "Go Live",
+    desc: "This phase decides whether the game reaches algorithmic escape velocity or dies quietly.",
+    items: [
+      "Line up 3–5 small/mid Roblox creators before launch, early access sent ahead of time",
+      "Post teaser clips in Roblox-dev and brainrot-meme communities pre-launch",
+      "Launch on a weekend morning (US time) for peak concurrent window",
+      "Have a day 3–5 content update ready (new rare / event)"
+    ]
+  },
+  {
+    eyebrow: "Phase 07 — Post-Launch",
+    title: "First Two Weeks",
+    desc: "Concurrent players got you noticed. Retention keeps you fed by the algorithm.",
+    items: [
+      "Check server logs for exploit attempts daily",
+      "Track day-1 / day-7 retention, not just peak CCU",
+      "Ship the trading system if it wasn't in v1"
+    ]
+  }
+];
+
+const timeline = document.getElementById('timeline');
+let totalItems = 0;
+let checkedItems = 0;
+
+phases.forEach((phase, pIndex) => {
+  totalItems += phase.items.length;
+
+  const phaseEl = document.createElement('div');
+  phaseEl.className = 'phase';
+
+  const node = document.createElement('div');
+  node.className = 'phase-node';
+  node.textContent = String(pIndex + 1).padStart(2, '0');
+  phaseEl.appendChild(node);
+
+  const head = document.createElement('div');
+  head.className = 'phase-head';
+  head.innerHTML = `
+    <div class="phase-title-group">
+      <div class="phase-eyebrow">${phase.eyebrow}</div>
+      <div class="phase-title">${phase.title}</div>
+    </div>
+    <div style="display:flex; align-items:center; gap:12px;">
+      <div class="phase-status">0 / ${phase.items.length}</div>
+      <div class="chevron"></div>
+    </div>
+  `;
+  phaseEl.appendChild(head);
+
+  const body = document.createElement('div');
+  body.className = 'phase-body';
+  const inner = document.createElement('div');
+  inner.className = 'phase-body-inner';
+
+  const descEl = document.createElement('p');
+  descEl.className = 'desc';
+  descEl.textContent = phase.desc;
+  inner.appendChild(descEl);
+
+  phase.items.forEach((itemText) => {
+    const item = document.createElement('div');
+    item.className = 'check-item';
+    item.innerHTML = `
+      <div class="checkbox"></div>
+      <div class="check-text">${itemText}</div>
+    `;
+    item.addEventListener('click', () => {
+      const isDone = item.classList.toggle('done');
+      item.querySelector('.checkbox').classList.toggle('checked', isDone);
+      checkedItems += isDone ? 1 : -1;
+      updatePhaseStatus(phaseEl, phase.items.length);
+      updateGlobalProgress();
+    });
+    inner.appendChild(item);
+  });
+
+  body.appendChild(inner);
+  phaseEl.appendChild(body);
+
+  head.addEventListener('click', () => {
+    phaseEl.classList.toggle('open');
+    body.style.maxHeight = phaseEl.classList.contains('open') ? body.scrollHeight + 'px' : null;
+  });
+
+  timeline.appendChild(phaseEl);
+});
+
+function updatePhaseStatus(phaseEl, total){
+  const done = phaseEl.querySelectorAll('.check-item.done').length;
+  phaseEl.querySelector('.phase-status').textContent = `${done} / ${total}`;
+  phaseEl.classList.toggle('done', done === total);
+  // recalc open height in case content shifted
+  const body = phaseEl.querySelector('.phase-body');
+  if (phaseEl.classList.contains('open')) body.style.maxHeight = body.scrollHeight + 'px';
+}
+
+function updateGlobalProgress(){
+  const pct = totalItems ? Math.round((checkedItems / totalItems) * 100) : 0;
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('progress-pct').textContent = pct + '%';
+}
+
+// open phase 1 by default
+timeline.firstChild.classList.add('open');
+const firstBody = timeline.firstChild.querySelector('.phase-body');
+firstBody.style.maxHeight = firstBody.scrollHeight + 'px';
+</script>
+</body>
+</html>
